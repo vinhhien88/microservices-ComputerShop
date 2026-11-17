@@ -6,6 +6,11 @@
 
 ComputerShop addresses the end-to-end online PC-buying workflow: product discovery, comparison, custom PC configuration, cart and order management, payments, and after-sales operations. It serves both shoppers and store staff through a customer storefront and an administrative dashboard. The backend was evolved from a single Spring Boot monolith into a **microservices architecture with an API Gateway and database-per-service boundaries**, while the remaining tightly coupled domains continue to run in the original application.
 
+The project had two phases:
+
+- **Phase 1 (01/2026 – 03/2026):** team-built Spring Boot monolith.
+- **Phase 2 (05/2026 – 07/2026):** migration of the monolith into a gateway-based microservices backend.
+
 ## Links
 
 - Source code (Backend - Microservices): https://github.com/MSS301-Microservice/ComputerShop_BE
@@ -28,12 +33,12 @@ ComputerShop addresses the end-to-end online PC-buying workflow: product discove
 
 ## Highlights
 
-- **Gateway-based microservices migration:** decomposed the original backend into an API Gateway plus five extracted domain services—Identity, Catalog, Cart, PC Builder, and Order—while retaining the remaining domains in the monolith; the current topology contains **7 Spring Boot applications**.
+- **Gateway-based microservices migration:** decomposed the original backend into an API Gateway plus five extracted domain services (Identity, Catalog, Cart, PC Builder, and Order) while retaining the remaining domains in the monolith; the current topology contains **7 Spring Boot applications**.
 - **Database-per-service ownership:** the extracted services own **five dedicated SQL Server databases**; the remnant monolith retains its own database, for **six databases** in the current architecture.
 - **Secure cross-service design:** HS512 JWT authentication is validated by each service, while internal REST calls use a separate `X-Internal-Api-Key` boundary. The gateway intentionally does not expose `/internal/**` endpoints.
 - **Custom PC builder:** stores builds and component selections, evaluates compatibility rules, and returns compatible component variants and filtering hints before checkout.
 - **Order orchestration:** coordinates Cart, Catalog, Promotion, and Payment services; reserves inventory, snapshots product details into order items, supports COD and VNPay payment flows, including installment schedules.
-- **Production-oriented commerce features:** Google sign-in, email OTP registration and password recovery, Cloudinary product-media management, real-time customer–staff chat via STOMP/WebSocket, reporting with Excel export, and pagination across administrative catalog/content workflows.
+- **Commerce features:** Google sign-in, email OTP registration and password recovery, Cloudinary product-media management, real-time customer–staff chat via STOMP/WebSocket, reporting with Excel export, and pagination across administrative catalog/content workflows.
 
 ## Architecture
 
@@ -57,11 +62,23 @@ The React client is organized around customer-facing flows (shop, product detail
 
 ## My Role
 
-**Primary Backend Developer — Microservices Migration & Commerce Modules**
+**Backend Developer — Microservices Migration (Phase 2) & Monolith Modules (Phase 1)**
 
-- Independently transformed the phase-1 Spring Boot monolith into the current gateway-based microservices backend, defining service boundaries, separate SQL Server databases, routing, JWT validation, internal API-key protection, and REST-based service-to-service communication.
-- In phase 1, Git history under `vinhhien88` shows my implementation of real-time customer–staff chat, email OTP verification and password recovery, authorization updates, CRUD modules for attributes/promotions/blogs, and pagination across the web application.
-- Integrated and maintained cross-cutting commerce capabilities including VNPay payments/installments, Cloudinary media storage, Google sign-in, SMTP notifications, reporting exports, and the custom PC-build workflow.
+**Phase 2: microservices migration (individual work)**
+
+- Independently split the team's Spring Boot monolith into an API Gateway and five domain services (user, catalog, cart, PC builder, order), defining service boundaries and a dedicated SQL Server database for each service.
+- Configured Spring Cloud Gateway routing as the single public entry point, plus a global filter that attaches a correlation ID to every request for log tracing.
+- Secured service boundaries with JWT validation in each service and an `X-Internal-Api-Key` header for internal service-to-service REST calls.
+
+**Phase 1: team monolith (my modules, verifiable in the Git history under `vinhhien88`)**
+
+- Real-time customer–staff chat with STOMP/WebSocket.
+- Email OTP verification at registration.
+- Role-based authorization updates.
+- CRUD modules for product attributes, promotions, and blogs.
+- Pagination across the web application.
+
+**Built by teammates in Phase 1:** VNPay payments and installments, Cloudinary media storage, Google sign-in, reporting/Excel export, and the PC-builder compatibility logic. In Phase 2, I moved these domains into the new service boundaries or kept them in the remnant monolith.
 
 ## Project Scale
 
@@ -69,6 +86,6 @@ The current backend source contains:
 
 - **7** Spring Boot applications: one API Gateway, five extracted domain services, and the remnant monolith
 - **6** SQL Server databases in the current service topology
-- **28** controller classes and **142** 142 REST API mappings
+- **28** controller classes and **142** REST API mappings
 - **28** JPA entity classes
 - **26** service interfaces with **26** corresponding service implementations
