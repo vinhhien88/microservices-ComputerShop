@@ -1,15 +1,15 @@
-# 🖥️ ComputerShop — Microservices E-commerce Platform
+# 🖥️ ComputerShop — Monolith to Microservices
 
-> A full-stack PC hardware store that lets customers discover components, build compatible PCs, and complete purchases through a gateway-based microservices backend.
+> A PC hardware store whose backend I split from one Spring Boot application into an API gateway and five services, each with its own database.
+
+![Demo](images/demo.gif)
 
 ## Overview
 
-ComputerShop addresses the end-to-end online PC-buying workflow: product discovery, comparison, custom PC configuration, cart and order management, payments, and after-sales operations. It serves both shoppers and store staff through a customer storefront and an administrative dashboard. The backend was evolved from a single Spring Boot monolith into a **microservices architecture with an API Gateway and database-per-service boundaries**, while the remaining tightly coupled domains continue to run in the original application.
+ComputerShop covers buying a PC online: finding and comparing components, building a compatible PC, ordering, paying and after-sales. It started as one application on one shared database, so every part was tied to the others.
 
-The project had two phases:
-
-- **Phase 1 (01/2026 – 03/2026):** team-built Spring Boot monolith.
-- **Phase 2 (05/2026 – 07/2026):** migration of the monolith into a gateway-based microservices backend.
+- **Phase 1 (Jan–Mar 2026):** the team built the Spring Boot monolith.
+- **Phase 2 (May–Jul 2026):** I split it into a gateway and five services. The most tightly coupled parts stay in the original application.
 
 ## Links
 
@@ -19,7 +19,15 @@ The project had two phases:
 
 ## 📸 Demo
 
-[▶️ Watch video demo](https://youtu.be/C4sCJQyqjFY)
+[▶️ Short demo (38 seconds)](demo/demo.mp4) · [Full demo on YouTube](https://youtu.be/C4sCJQyqjFY)
+
+| Home page | Featured PC |
+| --- | --- |
+| ![Home page](images/home.webp) | ![Featured PC](images/featured-pc.webp) |
+| **Product page** | **Component catalog** |
+| ![Product page](images/product.webp) | ![Component catalog](images/catalog.webp) |
+
+Screens were recorded locally with sample data.
 
 ## Tech Stack
 
@@ -42,23 +50,45 @@ The project had two phases:
 
 ## Architecture
 
-```text
-React + Vite SPA
-       |
-       v
-Spring Cloud API Gateway :8888
-       |
-       +-- user-service      :8081 --> ComputerShopUserDB
-       +-- catalog-service   :8082 --> ComputerShopCatalogDB
-       +-- cart-service      :8083 --> ComputerShopCartDB
-       +-- pcbuilder-service :8084 --> ComputerShopPCBuildDB
-       +-- order-service     :8085 --> ComputerShopOrderDB
-       +-- remnant monolith  :8080 --> ComputerShopDB
+```mermaid
+flowchart TD
+    Client[React web app] --> GW[API Gateway :8888]
+    GW --> U[user-service :8081]
+    GW --> C[catalog-service :8082]
+    GW --> K[cart-service :8083]
+    GW --> P[pcbuilder-service :8084]
+    GW --> O[order-service :8085]
+    GW --> M[remaining monolith :8080]
+    U --> UD[(User DB)]
+    C --> CD[(Catalog DB)]
+    K --> KD[(Cart DB)]
+    P --> PD[(PC Build DB)]
+    O --> OD[(Order DB)]
+    M --> MD[(Main DB)]
+    O -.->|internal REST| U
+    O -.->|internal REST| C
+    O -.->|internal REST| K
+    O -.->|internal REST| M
 ```
 
-Each backend application follows a layered **Controller → Service → Repository → Entity** structure. Services communicate synchronously over internal REST clients when data belongs to another domain; the API Gateway provides the single public entry point and attaches a correlation ID for request tracing.
+The gateway is the single public entry point and attaches a correlation ID to every request. Services call each other over internal REST with an `X-Internal-Api-Key` header, and the gateway does not expose `/internal/**`.
 
-The React client is organized around customer-facing flows (shop, product detail, cart, checkout, orders, warranty, PC builder, and comparison) and a dedicated administrative area for catalog, users/roles, orders, promotions, warranties, blogs, reporting, messages, and installment packages. DTO and MapStruct mapper layers keep API contracts separate from persistence models.
+### Order status
+
+An order can only move forward, and can be cancelled only before processing starts.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING
+    PENDING --> CONFIRMED
+    CONFIRMED --> PROCESSING
+    PROCESSING --> SHIPPED
+    SHIPPED --> DELIVERED
+    PENDING --> CANCELLED
+    CONFIRMED --> CANCELLED
+    DELIVERED --> [*]
+    CANCELLED --> [*]
+```
 
 ## My Role
 
@@ -79,6 +109,8 @@ The React client is organized around customer-facing flows (shop, product detail
 - Pagination across the web application.
 
 **Built by teammates in Phase 1:** VNPay payments and installments, Cloudinary media storage, Google sign-in, reporting/Excel export, and the PC-builder compatibility logic. In Phase 2, I moved these domains into the new service boundaries or kept them in the remnant monolith.
+
+**The hardest part** was cutting the links between orders, carts and products once they no longer shared a database. An order now stores the name, SKU and price at purchase, and asks other services for the rest.
 
 ## Project Scale
 
